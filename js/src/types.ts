@@ -144,9 +144,9 @@ export interface GeminiOmniTextToVideoClip {
  * Reference units are shared: images (1 each) + video clips (2 each) + characters
  * (1 each, or 2 for a dual-image character) must total 7 or fewer.
  */
-export interface TextToVideoParams {
+export interface StandardTextToVideoParams {
   /** Model to use. Defaults to gemini-omni-text-to-video for backward compatibility. */
-  model?: GeminiOmniTextToVideoModel;
+  model?: Exclude<GeminiOmniTextToVideoModel, 'gemini-omni-flash-1-2'>;
   /** Video generation prompt, max 20 000 characters. */
   prompt: string;
   /** Output duration for all models except gemini-omni-flash-preview. */
@@ -201,3 +201,47 @@ export type CompletedTextToVideoResponse = TextToVideoResponse & {
   status: 'completed';
   videos: VideoMetadata[];
 };
+
+/** Independent Flash 1.2 inputs. Characters do not consume reference slots. */
+interface Flash12CommonParams {
+  model: 'gemini-omni-flash-1-2';
+  prompt: string;
+  callback_url?: string;
+  /** Up to 6 images. Images plus twice the video count must not exceed 7. */
+  reference_image_urls?: string[];
+  /** Up to 2 characters created by the current account. Cannot accompany frame inputs. */
+  character_ids?: string[];
+  first_frame_image_url?: string;
+  last_frame_image_url?: string;
+  /** Defaults to 16:9. */
+  aspect_ratio?: '16:9' | '9:16' | 'auto';
+  output_resolution?: GeminiOmniTextToVideoResolution;
+  /** Integer from 10000 through 99999. */
+  seed?: number;
+}
+
+/** Generation uses requested seconds; editing derives duration from the source video. */
+export type Flash12TextToVideoParams = Flash12CommonParams & (
+  | { duration_seconds: number; reference_video_urls?: never }
+  | {
+      reference_video_urls: [string];
+      duration_seconds?: never;
+      first_frame_image_url?: never;
+      last_frame_image_url?: never;
+    }
+);
+
+export type TextToVideoParams = StandardTextToVideoParams | Flash12TextToVideoParams;
+
+/** Continue a completed Flash 1.2 task owned by the current account. */
+export interface ExtendVideoParams {
+  model: 'gemini-omni-flash-1-2';
+  /** Completed 360p or 720p generation or continuation, at most 15 seconds long. */
+  source_task_id: string;
+  prompt: string;
+  /** Added duration, an integer from 3 through 10 seconds. */
+  duration_seconds: number;
+  /** At most 3 reference images. */
+  reference_image_urls?: string[];
+  callback_url?: string;
+}

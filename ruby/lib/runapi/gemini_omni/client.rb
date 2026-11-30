@@ -21,12 +21,13 @@ module RunApi
       # @return [Resources::CreateCharacter] Builds reusable characters and follows accepted Tasks to completion.
       attr_reader :create_character
       # @return [Resources::TextToVideo] Generates video from prompts with optional characters and voices (async).
-      attr_reader :text_to_video
+      attr_reader :text_to_video, :extend_video
 
       def initialize(api_key: nil, **options)
         super
         @create_audio = Resources::CreateAudio.new(http)
         @create_character = Resources::CreateCharacter.new(http)
+        @extend_video = Resources::ExtendVideo.new(http)
         @text_to_video = Resources::TextToVideo.new(http)
       end
     end

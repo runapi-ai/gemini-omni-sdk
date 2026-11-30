@@ -3,6 +3,7 @@ import { createHttpClient, type HttpClient } from '@runapi.ai/core';
 import { CreateAudio } from '../../src/resources/create-audio';
 import { CreateCharacter } from '../../src/resources/create-character';
 import { TextToVideo } from '../../src/resources/text-to-video';
+import { GeminiOmniClient } from '../../src/client';
 
 describe('Gemini Omni resources', () => {
   const mockHttp: HttpClient = {
@@ -237,4 +238,39 @@ describe('Gemini Omni resources', () => {
     expect(mockHttp.request).toHaveBeenCalledWith('GET', '/api/v1/gemini_omni/text_to_video/task-local-123', {});
     expect(result.videos?.[0]?.url).toBe('https://tempfile.runapi.ai/gemini/output.mp4');
   });
+  it('sends independent Flash 1.2 inputs and polls a continuation through the client', async () => {
+    const responses = [
+      { id: 'source', status: 'processing' },
+      { id: 'continued', status: 'processing' },
+      { id: 'continued', status: 'completed', videos: [{ url: 'https://file.runapi.ai/full.mp4' }] },
+    ];
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify(responses.shift()), {
+      headers: { 'content-type': 'application/json' },
+    }));
+    const client = new GeminiOmniClient({ apiKey: 'test-key', fetch: fetchMock, maxRetries: 0 });
+    await client.textToVideo.create({
+      model: 'gemini-omni-flash-1-2', prompt: 'Edit the lighting',
+      reference_video_urls: ['https://file.runapi.ai/source.mp4'], character_ids: ['character-1'],
+      seed: 12345, aspect_ratio: 'auto',
+    });
+    const result = await client.extendVideo.run({
+      model: 'gemini-omni-flash-1-2', source_task_id: 'source', prompt: 'Continue the camera move',
+      duration_seconds: 3, reference_image_urls: ['https://file.runapi.ai/reference.png'],
+    }, { pollIntervalMs: 0 });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+      model: 'gemini-omni-flash-1-2',
+      reference_video_urls: ['https://file.runapi.ai/source.mp4'], character_ids: ['character-1'],
+    });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('duration_seconds');
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'https://runapi.ai/api/v1/gemini_omni/text_to_video',
+      'https://runapi.ai/api/v1/gemini_omni/extend_video',
+      'https://runapi.ai/api/v1/gemini_omni/extend_video/continued',
+    ]);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+      model: 'gemini-omni-flash-1-2', source_task_id: 'source', duration_seconds: 3,
+    });
+    expect(result.videos[0].url).toBe('https://file.runapi.ai/full.mp4');
+  });
+
 });

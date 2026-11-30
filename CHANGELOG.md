@@ -1,5 +1,20 @@
 # Changelog
 
+## [python/v0.6.0](https://github.com/runapi-ai/gemini-omni-sdk/releases/tag/python%2Fv0.6.0) - 2026-11-30
+
+### Breaking
+- Require Python 3.10 or newer.
+  Migration: Upgrade the Python runtime to 3.10 or newer before installing or upgrading this package.
+
+### Added
+- Support Flash 1.2 generation, reference video editing, reusable characters, and continuation of completed videos with task polling.
+
+## [js/v0.5.0](https://github.com/runapi-ai/gemini-omni-sdk/releases/tag/js%2Fv0.5.0), [ruby/v0.5.0](https://github.com/runapi-ai/gemini-omni-sdk/releases/tag/ruby%2Fv0.5.0), [go/v0.5.0](https://github.com/runapi-ai/gemini-omni-sdk/releases/tag/go%2Fv0.5.0), [java/v0.4.0](https://github.com/runapi-ai/gemini-omni-sdk/releases/tag/java%2Fv0.4.0) - 2026-11-30
+
+### Added
+- Support Flash 1.2 generation, reference video editing, reusable characters, and continuation of completed videos with task polling.
+
+
 ## [python/v0.5.0](https://github.com/runapi-ai/gemini-omni-sdk/releases/tag/python%2Fv0.5.0) - 2026-11-04
 
 ### Breaking

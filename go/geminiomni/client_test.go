@@ -27,6 +27,12 @@ func (s *stubHTTPClient) Request(_ context.Context, method, path string, opts *c
 	if path == "/api/v1/gemini_omni/create_character" {
 		return json.RawMessage(`{"id":"character-runapi-123","character":{"id":"character-runapi-123","name":"Jenny","images":[{"url":"https://file.runapi.ai/gemini/jenny.png"},{"url":"https://file.runapi.ai/gemini/jenny-body.png"}]}}`), nil
 	}
+	if path == "/api/v1/gemini_omni/extend_video" {
+		return json.RawMessage(`{"id":"continued","status":"processing"}`), nil
+	}
+	if path == "/api/v1/gemini_omni/extend_video/continued" {
+		return json.RawMessage(`{"id":"continued","status":"completed","videos":[{"url":"https://file.runapi.ai/full.mp4"}]}`), nil
+	}
 	if path == "/api/v1/gemini_omni/text_to_video" {
 		return json.RawMessage(`{"id":"task-local-123","status":"processing"}`), nil
 	}
@@ -261,5 +267,53 @@ func TestTextToVideoCreateFlash11SendsFrameFieldsAnd360p(t *testing.T) {
 	}
 	if created.ID != "task-local-123" {
 		t.Fatalf("unexpected task id: %s", created.ID)
+	}
+}
+
+func TestFlash12GenerationAndContinuation(t *testing.T) {
+	stub := &stubHTTPClient{}
+	client := NewClientWithHTTP(stub)
+	seed := 12345
+	_, err := client.TextToVideo.Create(context.Background(), TextToVideoParams{
+		Model: ModelGeminiOmniFlash12, Prompt: "Edit the lighting",
+		ReferenceVideoURLs: []string{"https://file.runapi.ai/source.mp4"}, CharacterIDs: []string{"character-1"},
+		Seed: &seed, AspectRatio: "auto",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := stub.body.(map[string]any)
+	encoded, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var generation map[string]any
+	if err := json.Unmarshal(encoded, &generation); err != nil {
+		t.Fatal(err)
+	}
+	if generation["reference_video_urls"].([]any)[0] != "https://file.runapi.ai/source.mp4" {
+		t.Fatalf("unexpected generation body: %s", encoded)
+	}
+	if _, ok := generation["duration_seconds"]; ok {
+		t.Fatalf("edit must omit duration: %s", encoded)
+	}
+	params := ExtendVideoParams{Model: ModelGeminiOmniFlash12, SourceTaskID: "source", Prompt: "Continue the camera move", DurationSeconds: 3}
+	task, err := client.ExtendVideo.Create(context.Background(), params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if task.ID != "continued" || stub.path != "/api/v1/gemini_omni/extend_video" {
+		t.Fatalf("unexpected creation: %#v %s", task, stub.path)
+	}
+	body = stub.body.(map[string]any)
+	if body["source_task_id"] != "source" || body["model"] != "gemini-omni-flash-1-2" {
+		t.Fatalf("unexpected continuation body: %#v", body)
+	}
+	result, err := client.ExtendVideo.Run(context.Background(), params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stub.path != "/api/v1/gemini_omni/extend_video/continued" || len(result.Videos) != 1 || result.Videos[0].URL != "https://file.runapi.ai/full.mp4" {
+		t.Fatalf("unexpected result: %#v %s", result, stub.path)
 	}
 }

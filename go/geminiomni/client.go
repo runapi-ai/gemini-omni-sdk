@@ -11,6 +11,7 @@ import (
 
 const createAudioPath = "/api/v1/gemini_omni/create_audio"
 const createCharacterPath = "/api/v1/gemini_omni/create_character"
+const extendVideoPath = "/api/v1/gemini_omni/extend_video"
 const textToVideoPath = "/api/v1/gemini_omni/text_to_video"
 
 // Client provides Gemini Omni multimodal generation: voice presets, character creation, and text-to-video.
@@ -19,6 +20,7 @@ type Client struct {
 	CreateAudio     *CreateAudio
 	CreateCharacter *CreateCharacter
 	TextToVideo     *TextToVideo
+	ExtendVideo     *ExtendVideo
 }
 
 // NewClient creates a Gemini Omni client with the given options.
@@ -41,6 +43,7 @@ func NewClientWithHTTP(httpClient core.HTTPClient) *Client {
 		CreateAudio:     &CreateAudio{http: httpClient},
 		CreateCharacter: &CreateCharacter{http: httpClient},
 		TextToVideo:     &TextToVideo{http: httpClient},
+		ExtendVideo:     &ExtendVideo{http: httpClient},
 	}
 }
 
@@ -86,6 +89,34 @@ func (r *TextToVideo) Get(ctx context.Context, id string, opts ...option.Request
 
 // Run submits a Gemini Omni text-to-video task and polls until it completes.
 func (r *TextToVideo) Run(ctx context.Context, params TextToVideoParams, opts ...option.RequestOption) (*TextToVideoResponse, error) {
+	_, pollingOptions := option.ResolveRequestOptions(opts...)
+	return core.RunAsync(ctx, func(ctx context.Context) (*core.TaskCreateResponse, error) {
+		return r.Create(ctx, params, opts...)
+	}, func(ctx context.Context, id string) (*TextToVideoResponse, error) {
+		return r.Get(ctx, id, opts...)
+	}, pollingOptions)
+}
+
+// ExtendVideo continues a completed Flash 1.2 task and returns the full combined video.
+// This is async -- use Create+Get for manual polling, or Run for automatic polling.
+type ExtendVideo struct{ http core.HTTPClient }
+
+// Create submits a Gemini Omni video continuation task and returns immediately with a task id.
+func (r *ExtendVideo) Create(ctx context.Context, params ExtendVideoParams, opts ...option.RequestOption) (*core.TaskCreateResponse, error) {
+	requestOptions, _ := option.ResolveRequestOptions(opts...)
+	body := core.CompactParams(params)
+
+	return core.PostJSON[core.TaskCreateResponse](ctx, r.http, extendVideoPath, body, requestOptions)
+}
+
+// Get fetches the current status of a Gemini Omni video continuation task by id.
+func (r *ExtendVideo) Get(ctx context.Context, id string, opts ...option.RequestOption) (*TextToVideoResponse, error) {
+	requestOptions, _ := option.ResolveRequestOptions(opts...)
+	return core.GetJSON[TextToVideoResponse](ctx, r.http, core.ResourcePath(extendVideoPath, id), requestOptions)
+}
+
+// Run submits a Gemini Omni video continuation task and polls until it completes.
+func (r *ExtendVideo) Run(ctx context.Context, params ExtendVideoParams, opts ...option.RequestOption) (*TextToVideoResponse, error) {
 	_, pollingOptions := option.ResolveRequestOptions(opts...)
 	return core.RunAsync(ctx, func(ctx context.Context) (*core.TaskCreateResponse, error) {
 		return r.Create(ctx, params, opts...)

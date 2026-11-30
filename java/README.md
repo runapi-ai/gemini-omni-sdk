@@ -16,7 +16,7 @@ Gradle:
 
 ```kotlin
 dependencies {
-  implementation("ai.runapi:runapi-gemini-omni:0.3.0")
+  implementation("ai.runapi:runapi-gemini-omni:0.4.0")
 }
 ```
 
@@ -26,7 +26,7 @@ Maven:
 <dependency>
   <groupId>ai.runapi</groupId>
   <artifactId>runapi-gemini-omni</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
 </dependency>
 ```
 
@@ -34,7 +34,7 @@ Use the BOM when multiple RunAPI Java modules are installed:
 
 ```kotlin
 dependencies {
-  implementation(platform("ai.runapi:runapi-bom:0.12.0"))
+  implementation(platform("ai.runapi:runapi-bom:0.10.0"))
   implementation("ai.runapi:runapi-gemini-omni")
 }
 ```
@@ -47,7 +47,7 @@ Maven BOM:
     <dependency>
       <groupId>ai.runapi</groupId>
       <artifactId>runapi-bom</artifactId>
-      <version>0.12.0</version>
+      <version>0.10.0</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -89,7 +89,7 @@ CompletedTextToVideoResponse result = client.textToVideo().run(
 );
 ```
 
-The response `character.images` list is ordered portrait first and optional full-body image second. A character created with both references consumes two of the seven reference units in a multimodal video request.
+The response `character.images` list is ordered portrait first and optional full-body image second. For Flash 1.1 and the original text-to-video model, a character created with both references consumes two of the seven reference units.
 
 For `gemini-omni-flash-1-1`, `firstFrameImageUrl` cannot be combined with reference images, audio IDs, video clips, or character IDs. `lastFrameImageUrl` requires `firstFrameImageUrl`.
 
@@ -189,6 +189,25 @@ try {
   System.err.println(error.getCode() + " " + error.getStatusCode());
 }
 ```
+
+## Flash 1.2 generation and continuation
+
+Flash 1.2 uses `model=gemini-omni-flash-1-2` and an integer `duration_seconds` from 3 through 15 for generation. Omit `duration_seconds` when editing with `reference_video_urls`; output duration follows the source video. When supplying both first and last frames, generation accepts 3 through 10 seconds. It accepts `reference_image_urls` with up to 6 images and `reference_video_urls` with up to 1 video. Images count as one reference slot and a video counts as two, with at most 7 slots total. Up to 2 account-owned `character_ids` consume no reference slots. Frame inputs cannot accompany reference inputs or characters. `aspect_ratio` also accepts `auto`, and `seed` is an integer from 10000 through 99999.
+
+Continuation uses a completed Flash 1.2 generation or continuation task owned by your account. The source must be at most 15 seconds long at 360p or 720p. `duration_seconds` adds 3 through 10 seconds, and `reference_image_urls` accepts up to 3 images. The result contains the full original video plus the added segment. Retrieve its status with the continuation resource's `get` method.
+
+```java
+import ai.runapi.geminiomni.types.ExtendVideoParams;
+
+CompletedTextToVideoResponse source = client.textToVideo().run(TextToVideoParams.builder()
+    .model(TextToVideoModel.GEMINI_OMNI_FLASH_1_2)
+    .prompt("A paper airplane glides across a studio")
+    .durationSeconds(7).outputResolution("720p").build());
+CompletedTextToVideoResponse continued = client.extendVideo().run(ExtendVideoParams.builder()
+    .model(TextToVideoModel.GEMINI_OMNI_FLASH_1_2).sourceTaskId(source.getId())
+    .prompt("Follow the airplane to the window").durationSeconds(3).build());
+```
+
 
 ## Links
 

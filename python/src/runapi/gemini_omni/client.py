@@ -8,6 +8,7 @@ from runapi.core import ProviderClient
 
 from .resources.create_audio import CreateAudio
 from .resources.create_character import CreateCharacter
+from .resources.extend_video import ExtendVideo
 from .resources.text_to_video import TextToVideo
 
 
@@ -25,4 +26,5 @@ class GeminiOmniClient(ProviderClient):
         http = self._http
         self.create_audio = CreateAudio(http)
         self.create_character = CreateCharacter(http)
+        self.extend_video = ExtendVideo(http)
         self.text_to_video = TextToVideo(http)

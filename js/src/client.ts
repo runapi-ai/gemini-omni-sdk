@@ -1,6 +1,7 @@
 import { BaseClient, type ClientOptions } from '@runapi.ai/core';
 import { CreateAudio } from './resources/create-audio';
 import { CreateCharacter } from './resources/create-character';
+import { ExtendVideo } from './resources/extend-video';
 import { TextToVideo } from './resources/text-to-video';
 
 /**
@@ -33,10 +34,14 @@ export class GeminiOmniClient extends BaseClient {
   /** Generates video from a prompt with optional characters, voices, images, and clips (async with polling). */
   public readonly textToVideo: TextToVideo;
 
+  /** Continues a completed Flash 1.2 task with automatic or manual polling. */
+  public readonly extendVideo: ExtendVideo;
+
   constructor(options: ClientOptions = {}) {
     super(options);
     this.createAudio = new CreateAudio(this.http);
     this.createCharacter = new CreateCharacter(this.http);
+    this.extendVideo = new ExtendVideo(this.http);
     this.textToVideo = new TextToVideo(this.http);
   }
 }

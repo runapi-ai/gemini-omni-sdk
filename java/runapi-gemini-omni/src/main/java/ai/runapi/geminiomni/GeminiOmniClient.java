@@ -7,17 +7,20 @@ import java.net.URI;
 import ai.runapi.geminiomni.resources.CreateAudioResource;
 import ai.runapi.geminiomni.resources.CreateCharacterResource;
 import ai.runapi.geminiomni.resources.TextToVideoResource;
+import ai.runapi.geminiomni.resources.ExtendVideoResource;
 
 /** GeminiOmni model-family Java SDK client. */
 public final class GeminiOmniClient extends BaseClient {
   private final CreateAudioResource createAudio;
   private final CreateCharacterResource createCharacter;
   private final TextToVideoResource textToVideo;
+  private final ExtendVideoResource extendVideo;
 
   private GeminiOmniClient(ClientOptions options) {
     super(options);
     this.createAudio = new CreateAudioResource(transport(), options());
     this.createCharacter = new CreateCharacterResource(transport(), options());
+    this.extendVideo = new ExtendVideoResource(transport(), options());
     this.textToVideo = new TextToVideoResource(transport(), options());
   }
 
@@ -39,6 +42,11 @@ public final class GeminiOmniClient extends BaseClient {
   /** Text To Video operations. */
   public TextToVideoResource textToVideo() {
     return textToVideo;
+  }
+
+  /** Flash 1.2 video continuation operations. */
+  public ExtendVideoResource extendVideo() {
+    return extendVideo;
   }
 
   /** Builder for {@link GeminiOmniClient}. */

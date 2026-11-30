@@ -1,6 +1,7 @@
 package ai.runapi.geminiomni;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -24,6 +25,7 @@ import ai.runapi.geminiomni.types.TextToVideoModel;
 import ai.runapi.geminiomni.types.TextToVideoParams;
 import ai.runapi.geminiomni.types.TextToVideoResponse;
 import ai.runapi.geminiomni.types.VideoClip;
+import ai.runapi.geminiomni.types.ExtendVideoParams;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.ByteArrayOutputStream;
 import java.time.Duration;
@@ -35,6 +37,29 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class GeminiOmniClientTest {
+  @Test
+  void flash12GenerationAndContinuationUsePublicInputs() throws Exception {
+    CapturingTransport generation = new CapturingTransport("{\"id\":\"source\",\"status\":\"processing\"}");
+    GeminiOmniClient client = GeminiOmniClient.builder().apiKey("k").transport(generation).build();
+    client.textToVideo().create(TextToVideoParams.builder()
+        .model(TextToVideoModel.GEMINI_OMNI_FLASH_1_2).prompt("Edit the lighting")
+        .referenceVideoUrls(Collections.singletonList("https://file.runapi.ai/source.mp4"))
+        .characterIds(Collections.singletonList("character-1")).aspectRatio("auto").seed(12345).build());
+    assertEquals("https://file.runapi.ai/source.mp4", bodyJson(generation.request).get("reference_video_urls").get(0).asText());
+    assertFalse(bodyJson(generation.request).has("duration_seconds"));
+    HybridSequenceTransport continuation = new HybridSequenceTransport(
+        response(200, "{\"id\":\"continued\",\"status\":\"processing\"}", Collections.<String, String>emptyMap()),
+        response(200, "{\"id\":\"continued\",\"status\":\"completed\",\"videos\":[{\"url\":\"https://file.runapi.ai/full.mp4\"}]}", Collections.<String, String>emptyMap()));
+    client = GeminiOmniClient.builder().apiKey("k").transport(continuation).build();
+    CompletedTextToVideoResponse result = client.extendVideo().run(ExtendVideoParams.builder()
+        .model(TextToVideoModel.GEMINI_OMNI_FLASH_1_2).sourceTaskId("source")
+        .prompt("Continue the camera move").durationSeconds(3).build());
+    assertEquals("/api/v1/gemini_omni/extend_video", continuation.requests.get(0).getPath());
+    assertEquals("source", bodyJson(continuation.requests.get(0)).get("source_task_id").asText());
+    assertEquals("/api/v1/gemini_omni/extend_video/continued", continuation.requests.get(1).getPath());
+    assertEquals("https://file.runapi.ai/full.mp4", result.getVideos().get(0).getUrl());
+  }
+
   @Test
   void builderCreatesClientAndUniversalResources() {
     GeminiOmniClient client = GeminiOmniClient.builder().apiKey("sk-test").build();

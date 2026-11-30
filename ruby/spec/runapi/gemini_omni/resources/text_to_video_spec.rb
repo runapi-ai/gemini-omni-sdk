@@ -7,6 +7,16 @@ RSpec.describe RunApi::GeminiOmni::Resources::TextToVideo do
   let(:resource) { described_class.new(http) }
   let(:endpoint) { "/api/v1/gemini_omni/text_to_video" }
 
+  it "POSTs Flash 1.2 reference video URLs and character IDs" do
+    params = {model: "gemini-omni-flash-1-2", prompt: "Edit the lighting",
+              reference_video_urls: ["https://file.runapi.ai/source.mp4"], character_ids: ["character-1"],
+              seed: 12345, aspect_ratio: "auto"}
+    expect(http).to receive(:request).with(:post, endpoint, body: params)
+      .and_return("id" => "source", "status" => "processing")
+
+    expect(resource.create(**params).id).to eq("source")
+  end
+
   it "POSTs to the correct endpoint" do
     params = {
       prompt: "Create a neon city tracking shot",

@@ -206,3 +206,29 @@ def test_text_to_video_run_narrows_completed():
     result = client.text_to_video.run(prompt="a fox", duration_seconds=8)
     assert isinstance(result, CompletedTextToVideoResponse)
     assert result.videos[0].url == "https://x/v.mp4"
+
+
+def test_flash12_generation_and_continuation_use_independent_inputs():
+    fake = FakeHttp(
+        {"id": "source", "status": "processing"},
+        {"id": "continued", "status": "processing"},
+        {"id": "continued", "status": "completed", "videos": [{"url": "https://file.runapi.ai/full.mp4"}]},
+    )
+    client = GeminiOmniClient(api_key="k", http_client=fake)
+    client.text_to_video.create(
+        model="gemini-omni-flash-1-2", prompt="Edit the lighting",
+        reference_video_urls=["https://file.runapi.ai/source.mp4"], character_ids=["character-1"],
+        seed=12345, aspect_ratio="auto",
+    )
+    result = client.extend_video.run(
+        model="gemini-omni-flash-1-2", source_task_id="source", prompt="Continue the camera move",
+        duration_seconds=3, reference_image_urls=["https://file.runapi.ai/reference.png"],
+    )
+    assert fake.calls[0][2]["reference_video_urls"] == ["https://file.runapi.ai/source.mp4"]
+    assert "duration_seconds" not in fake.calls[0][2]
+    assert fake.calls[1] == ("post", "/api/v1/gemini_omni/extend_video", {
+        "model": "gemini-omni-flash-1-2", "source_task_id": "source", "prompt": "Continue the camera move",
+        "duration_seconds": 3, "reference_image_urls": ["https://file.runapi.ai/reference.png"],
+    })
+    assert fake.calls[2][0:2] == ("get", "/api/v1/gemini_omni/extend_video/continued")
+    assert result.videos[0].url == "https://file.runapi.ai/full.mp4"

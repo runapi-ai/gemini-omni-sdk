@@ -12,6 +12,7 @@ public final class TextToVideoParams {
   private final Integer durationSeconds;
   private final String callbackUrl;
   private final List<String> referenceImageUrls;
+  private final List<String> referenceVideoUrls;
   private final List<String> audioIds;
   private final List<VideoClip> videoList;
   private final List<String> characterIds;
@@ -27,6 +28,7 @@ public final class TextToVideoParams {
     this.durationSeconds = builder.durationSeconds;
     this.callbackUrl = builder.callbackUrl;
     this.referenceImageUrls = GeminiomniParamUtils.strings(builder.referenceImageUrls);
+    this.referenceVideoUrls = GeminiomniParamUtils.strings(builder.referenceVideoUrls);
     this.audioIds = GeminiomniParamUtils.strings(builder.audioIds);
     this.videoList = GeminiomniParamUtils.list(builder.videoList);
     this.characterIds = GeminiomniParamUtils.strings(builder.characterIds);
@@ -55,6 +57,7 @@ public final class TextToVideoParams {
     raw.put("duration_seconds", GeminiomniParamUtils.wireValue(durationSeconds));
     raw.put("callback_url", GeminiomniParamUtils.wireValue(callbackUrl));
     raw.put("reference_image_urls", GeminiomniParamUtils.wireValue(referenceImageUrls));
+    raw.put("reference_video_urls", GeminiomniParamUtils.wireValue(referenceVideoUrls));
     raw.put("audio_ids", GeminiomniParamUtils.wireValue(audioIds));
     raw.put("video_list", videoListToMaps(videoList));
     raw.put("character_ids", GeminiomniParamUtils.wireValue(characterIds));
@@ -84,6 +87,7 @@ public final class TextToVideoParams {
     private Integer durationSeconds;
     private String callbackUrl;
     private List<String> referenceImageUrls;
+    private List<String> referenceVideoUrls;
     private List<String> audioIds;
     private List<VideoClip> videoList;
     private List<String> characterIds;
@@ -129,6 +133,12 @@ public final class TextToVideoParams {
     /** Sets the reference image URLs. */
     public Builder referenceImageUrls(List<String> value) {
       this.referenceImageUrls = value;
+      return this;
+    }
+
+    /** Sets the Flash 1.2 source video URL for editing, at most one. */
+    public Builder referenceVideoUrls(List<String> value) {
+      this.referenceVideoUrls = value;
       return this;
     }
 
